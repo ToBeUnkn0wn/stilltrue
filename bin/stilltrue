@@ -1,0 +1,3 @@
+#!/bin/sh
+# Puts `stilltrue` on the Bash PATH when installed as a Claude Code plugin.
+exec python3 "$(dirname "$0")/../skills/stilltrue/scripts/stilltrue.py" "$@"

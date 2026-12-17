@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stilltrue"
+version = "0.1.0"
+description = "Evidence-backed memory for AI agents: what was believed, why, and whether it still holds."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+keywords = ["ai", "agents", "memory", "mcp", "claude"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.scripts]
+stilltrue = "stilltrue:main"
+
+# The tool is one standard-library-only file that lives inside the skill, so
+# the skill folder works on its own and there is a single copy of the code.
+[tool.setuptools]
+py-modules = ["stilltrue"]
+package-dir = { "" = "skills/stilltrue/scripts" }

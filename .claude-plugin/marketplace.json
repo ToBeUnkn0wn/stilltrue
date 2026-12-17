@@ -1,0 +1,12 @@
+{
+  "name": "stilltrue",
+  "owner": { "name": "stilltrue contributors" },
+  "description": "Evidence-backed memory for Claude.",
+  "plugins": [
+    {
+      "name": "stilltrue",
+      "source": "./",
+      "description": "Recall past conclusions with their evidence, re-checked against the present state of the project."
+    }
+  ]
+}

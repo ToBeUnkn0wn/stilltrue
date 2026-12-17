@@ -1,0 +1,8 @@
+{
+  "name": "stilltrue",
+  "version": "0.1.0",
+  "description": "Evidence-backed memory for Claude: what an earlier session believed, the evidence it rested on, and whether that evidence still holds.",
+  "author": { "name": "stilltrue contributors" },
+  "license": "MIT",
+  "keywords": ["memory", "verification", "context", "mcp"]
+}

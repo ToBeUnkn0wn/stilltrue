@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "stilltrue": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/skills/stilltrue/scripts/stilltrue.py",
+        "mcp",
+        "--cwd",
+        "${CLAUDE_PROJECT_DIR}"
+      ]
+    }
+  }
+}
