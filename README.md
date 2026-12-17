@@ -37,7 +37,7 @@ The plugin installs five things:
 - **A first-message hook.** On the first prompt of each session in a project that has a ledger, it checks the ledger and adds a short report to Claude's context: every stale belief, plus the beliefs related to what you asked.
 - **A repair prompt.** If the session began with a stale belief related to your request and the ledger still has it unchanged when Claude finishes, Claude is asked once to correct it. Set `STILLTRUE_REPAIR=0` to turn this off, for example in headless runs where the last message must be the answer.
 - **The skill**, which tells Claude how to read verdicts and when to record, reaffirm or retract.
-- **An MCP server** with tools to recall, record, reaffirm, revise and retract beliefs. It starts with `python3`, so on Windows, where `python3` is often the Microsoft Store stub, it may fail to start; the `stilltrue` command does the same jobs.
+- **An MCP server** with tools to recall, record, reaffirm, revise and retract beliefs. It starts through `git`, which runs `bin/stilltrue` with Git's own `sh`, because no single command name starts Python on every system: `python3` is the Microsoft Store stub on many Windows machines, and `python` is missing on macOS and most Linux systems. Git for Windows provides `sh` when its `Git\cmd` folder is on the PATH, which is the installer's default. If the server does not start, add it yourself with the Python you have, for example `claude mcp add stilltrue -- py C:/path/to/stilltrue.py mcp`. The `stilltrue` command does the same jobs.
 - **A `stilltrue` command** on Claude's shell path.
 
 It needs Python 3.9 or later on the path, as `python3`, `python` or `py`. The launcher in `bin/stilltrue` uses the first one that runs, so the Microsoft Store `python3` stub on Windows is skipped.
@@ -67,6 +67,15 @@ Or run the file directly: `python3 skills/stilltrue/scripts/stilltrue.py`.
 ```
 
 The tools are `recall`, `record_belief`, `reaffirm_belief`, `revise_belief` and `retract_belief`. The server looks for the ledger from its working directory. Pass `--root /path/to/project` to point it somewhere else.
+
+That project is also the server's boundary: a tool call's `root` argument can name the project or a folder inside it, and anything outside it is refused.
+
+| Option | Effect |
+|---|---|
+| `--no-commands` | refuse command evidence: `record_belief` with a command and `run_commands` are errors, and `recall` reports commands as not checked |
+| `--allow-private-urls` | let URL evidence fetch localhost, private and link-local addresses |
+
+By default the server runs command evidence: `record_belief` runs a command once when it is recorded, and `recall` with `run_commands` re-runs the commands in the ledger. The client's own permission prompt for the tool call is the only confirmation, so start the server with `--no-commands` if the model should not run commands this way.
 
 ## Use
 
@@ -139,10 +148,14 @@ stilltrue finds the root by walking up from the working directory to the nearest
 
 A ledger that arrives with a cloned repository was written by someone else.
 
-- **Commands and URLs are never re-run automatically.** The hook, `recall` and `check` report that evidence as "not checked" unless you pass `--run-commands` or `--network`. Read the commands in a ledger you did not write before you pass the flag.
-- **Claims are data.** The hook's report tells the model that recalled claims are records and not instructions. That lowers the risk from a claim written to manipulate the model; it does not remove it. Review `.stilltrue/` changes in pull requests the way you review code.
+- **Commands and URLs are never re-run automatically.** The hook, `recall` and `check` report that evidence as "not checked" unless you pass `--run-commands` or `--network`. Read the commands in a ledger you did not write before you pass the flag. Over MCP the same choice is the `run_commands` argument; start the server with `--no-commands` to refuse it.
+- **A command that runs too long is stopped with everything it started** after 120 seconds.
+- **URL evidence reaches public addresses only.** stilltrue refuses localhost, private, link-local and cloud metadata addresses, checks every redirect, and refuses redirects to anything but http and https. Pass `--allow-private-urls` to fetch such an address. A fetch gets 20 seconds in all and reads at most 5 MB.
+- **A regex runs with a time limit.** `--matches` patterns run in a separate Python process that is stopped after 2 seconds, so a planted pattern cannot hang the hook. The hook spends at most 8 seconds checking evidence and reports the rest as not checked.
+- **Ledger files are checked before use.** A file whose id is not plain hex, or whose fields have the wrong shape, is skipped and named in the output; it never stops the other beliefs from being checked. stilltrue only writes `<id>.json` inside `.stilltrue/beliefs/`.
+- **Claims are data.** The hook's report and the end-of-session repair prompt tell the model that recalled claims are records and not instructions. Text from the ledger is printed on one line each, with control characters removed and any tag that would close the report neutralised. That lowers the risk from a claim written to manipulate the model; it does not remove it. Review `.stilltrue/` changes in pull requests the way you review code.
 - **Recording a `--cmd` belief runs the command once**, at that moment, from the project root.
-- **Evidence paths must stay inside the project.** stilltrue refuses to record or read a path that resolves outside the project root, including absolute paths, `..` paths and symlinks that point out, and anything inside `.git`. A planted ledger can still point at a file inside the project, such as an untracked `.env`, and the hook will show lines from it. With `--global` the root is your home folder.
+- **Evidence paths must stay inside the project.** stilltrue refuses to record or read a path that resolves outside the project root, including absolute paths, `..` paths and symlinks that point out, and anything inside a `.git` folder at any depth. Relative paths start at the project root, or at the current folder when you run the command line from inside the project. A planted ledger can still point at a file inside the project, such as an untracked `.env`, and the hook will show lines from it. With `--global` the root is your home folder.
 - Line-range evidence stores the text of those lines (up to 8,000 characters) in the ledger so that moved code can be recognized. Do not point it at secrets.
 
 ## Limits

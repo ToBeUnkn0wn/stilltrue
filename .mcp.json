@@ -1,9 +1,12 @@
 {
   "mcpServers": {
     "stilltrue": {
-      "command": "python3",
+      "command": "git",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/skills/stilltrue/scripts/stilltrue.py",
+        "-c",
+        "alias.stilltrue-mcp=!sh",
+        "stilltrue-mcp",
+        "${CLAUDE_PLUGIN_ROOT}/bin/stilltrue",
         "mcp",
         "--cwd",
         "${CLAUDE_PROJECT_DIR}"
