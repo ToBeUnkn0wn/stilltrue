@@ -545,7 +545,11 @@ def _fetch(url: str) -> bytes:
     worker = threading.Thread(target=run, daemon=True)
     worker.start()
     worker.join(URL_TIMEOUT)
-    if worker.is_alive():
+    # The socket's own timeout can fire first (each read waits up to URL_TIMEOUT too),
+    # so a TimeoutError from the worker means the same thing as the thread overrunning.
+    timed_out = isinstance(result.get("error"), TimeoutError) or (
+        isinstance(getattr(result.get("error"), "reason", None), TimeoutError))
+    if worker.is_alive() or timed_out:
         raise StillTrueError(f"fetching {clip(url, 80)} took longer than {URL_TIMEOUT}s")
     if "error" in result:
         raise result["error"]
