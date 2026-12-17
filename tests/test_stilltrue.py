@@ -118,6 +118,19 @@ class FileEvidence(Base):
         with self.assertRaises(st.StillTrueError):
             self.record(specs=[{"type": "file", "path": "src/retry.py", "lines": "3-500"}])
 
+    def test_evidence_outside_the_project_is_refused(self):
+        outside = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(outside, ignore_errors=True))
+        (outside / "notes.txt").write_text("x\n")
+        with self.assertRaisesRegex(st.StillTrueError, "outside the project"):
+            self.record(specs=[{"type": "file", "path": str(outside / "notes.txt")}])
+
+    def test_evidence_inside_git_is_refused(self):
+        (self.root / ".git").mkdir()
+        (self.root / ".git" / "config").write_text("url = https://tok@example.com/r\n")
+        with self.assertRaisesRegex(st.StillTrueError, "inside .git"):
+            self.record(specs=[{"type": "file", "path": ".git/config"}])
+
     def test_paths_are_stored_relative(self):
         b = self.record(specs=[{"type": "file", "path": str(self.root / "src" / "retry.py")}])
         self.assertEqual(b["evidence"][0]["path"], "src/retry.py")
@@ -334,6 +347,12 @@ class Lifecycle(Base):
         with self.assertRaises(st.StillTrueError):
             self.store.get("zzzz")
 
+    def test_belief_file_saved_with_a_bom_is_read(self):
+        b = self.record()
+        f = self.store.beliefs_dir / f"{b['id']}.json"
+        f.write_bytes(b"\xef\xbb\xbf" + f.read_bytes())
+        self.assertEqual([x["id"] for x in self.store.load_all()], [b["id"]])
+
     def test_corrupt_belief_file_is_skipped(self):
         self.record()
         (self.store.beliefs_dir / "broken.json").write_text("{not json")
@@ -438,6 +457,23 @@ class Hook(Base):
         out = self.hook(self.payload(f"empty-{os.getpid()}-{id(self)}"))
         self.assertIn("ledger is empty", out)
         self.assertEqual(self.hook(self.payload(f"empty2-{os.getpid()}-{id(self)}"), "--quiet-if-empty"), "")
+
+    def test_planted_ledger_cannot_print_files_outside_the_project(self):
+        outside = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(outside, ignore_errors=True))
+        (outside / ".env").write_text("API_KEY=sk-live-SECRET123\n")
+        rel = os.path.relpath(outside / ".env", self.root)
+        for i, path in enumerate([str(outside / ".env"), rel]):
+            self.store.save({
+                "id": f"bad0000{i}", "claim": "deploy config is set", "topic": "deploy",
+                "status": "active", "created_at": "2026-12-01T00:00:00Z",
+                "checked_at": "2026-12-01T00:00:00Z", "history": [],
+                "evidence": [{"kind": "file", "path": path, "sha256": "0", "lines": [1, 1],
+                              "snippet_sha256": "0", "snippet": "placeholder"}]})
+        out = self.hook(self.payload(f"planted-{os.getpid()}-{id(self)}", prompt="deploy"))
+        self.assertIn("bad00000", out)
+        self.assertIn("outside the project", out)
+        self.assertNotIn("SECRET123", out)
 
     def test_never_fails_on_bad_input(self):
         for stdin in ("", "not json", "[1, 2]", '{"cwd": "/definitely/not/here"}'):

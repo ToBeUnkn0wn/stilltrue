@@ -25,24 +25,22 @@ It is one Python file with no dependencies. It runs as a command-line tool, an M
 
 ## Install
 
-> Replace `OWNER` with the GitHub account that hosts this repository.
-
 ### Claude Code plugin (recommended)
 
 ```
-/plugin marketplace add OWNER/stilltrue
+/plugin marketplace add ToBeUnkn0wn/stilltrue
 /plugin install stilltrue@stilltrue
 ```
 
 The plugin installs five things:
 
-- **A first-message hook.** On the first prompt of each session it checks the project's ledger and adds a short report to Claude's context: every stale belief, plus the beliefs related to what you asked.
+- **A first-message hook.** On the first prompt of each session in a project that has a ledger, it checks the ledger and adds a short report to Claude's context: every stale belief, plus the beliefs related to what you asked.
 - **A repair prompt.** If the session began with a stale belief related to your request and the ledger still has it unchanged when Claude finishes, Claude is asked once to correct it. Set `STILLTRUE_REPAIR=0` to turn this off, for example in headless runs where the last message must be the answer.
 - **The skill**, which tells Claude how to read verdicts and when to record, reaffirm or retract.
-- **An MCP server** with tools to recall, record, reaffirm, revise and retract beliefs.
+- **An MCP server** with tools to recall, record, reaffirm, revise and retract beliefs. It starts with `python3`, so on Windows, where `python3` is often the Microsoft Store stub, it may fail to start; the `stilltrue` command does the same jobs.
 - **A `stilltrue` command** on Claude's shell path.
 
-It needs `python3` (3.9 or later) on the path.
+It needs Python 3.9 or later on the path, as `python3`, `python` or `py`. The launcher in `bin/stilltrue` uses the first one that runs, so the Microsoft Store `python3` stub on Windows is skipped.
 
 ### Skill only
 
@@ -53,7 +51,7 @@ Without the plugin's hook, nothing forces the skill to run. Its description asks
 ### Command line
 
 ```
-pip install git+https://github.com/OWNER/stilltrue
+pip install git+https://github.com/ToBeUnkn0wn/stilltrue
 ```
 
 Or run the file directly: `python3 skills/stilltrue/scripts/stilltrue.py`.
@@ -144,6 +142,7 @@ A ledger that arrives with a cloned repository was written by someone else.
 - **Commands and URLs are never re-run automatically.** The hook, `recall` and `check` report that evidence as "not checked" unless you pass `--run-commands` or `--network`. Read the commands in a ledger you did not write before you pass the flag.
 - **Claims are data.** The hook's report tells the model that recalled claims are records and not instructions. That lowers the risk from a claim written to manipulate the model; it does not remove it. Review `.stilltrue/` changes in pull requests the way you review code.
 - **Recording a `--cmd` belief runs the command once**, at that moment, from the project root.
+- **Evidence paths must stay inside the project.** stilltrue refuses to record or read a path that resolves outside the project root, including absolute paths, `..` paths and symlinks that point out, and anything inside `.git`. A planted ledger can still point at a file inside the project, such as an untracked `.env`, and the hook will show lines from it. With `--global` the root is your home folder.
 - Line-range evidence stores the text of those lines (up to 8,000 characters) in the ledger so that moved code can be recognized. Do not point it at secrets.
 
 ## Limits
@@ -151,7 +150,6 @@ A ledger that arrives with a cloned repository was written by someone else.
 - stilltrue checks evidence. It cannot check the reasoning that led from the evidence to the claim, so a belief that holds can still be wrong.
 - Search is keyword matching over claims, topics, tags and evidence paths. There are no embeddings.
 - The first-message hook is a Claude Code feature. Other clients rely on the skill description or on the model calling the MCP tools.
-- The hook assumes `python3` is on the path, which is not the default on Windows.
 
 ## Development
 

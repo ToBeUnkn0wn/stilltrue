@@ -98,7 +98,8 @@ def norm_sha(text: str) -> str:
 
 
 def decode(data: bytes) -> str:
-    return data.decode("utf-8", errors="replace")
+    """CRLF becomes LF so that `$` in a --matches regex works on Windows files."""
+    return data.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
 def find_sublist(haystack: list[str], needle: list[str]) -> int:
@@ -171,8 +172,15 @@ class Store:
             return str(p)
 
     def abs(self, path: str) -> Path:
+        """Refuses paths outside the project: a ledger from a cloned repository must
+        not make stilltrue read, and print, files elsewhere on the machine."""
         p = Path(path)
-        return p if p.is_absolute() else self.root / p
+        p = (p if p.is_absolute() else self.root / p).resolve()
+        if p != self.root and self.root not in p.parents:
+            raise StillTrueError(f"{path} is outside the project ({self.root})")
+        if self.dir.parent / ".git" in [p, *p.parents]:
+            raise StillTrueError(f"{path} is inside .git, which can hold credentials")
+        return p
 
     def load_all(self) -> list[dict]:
         if not self.exists():
@@ -180,7 +188,7 @@ class Store:
         out = []
         for f in sorted(self.beliefs_dir.glob("*.json")):
             try:
-                b = json.loads(f.read_text(encoding="utf-8"))
+                b = json.loads(f.read_text(encoding="utf-8-sig"))  # Windows editors add a BOM
             except (OSError, ValueError):
                 continue
             if isinstance(b, dict) and b.get("id") and b.get("claim"):
@@ -243,7 +251,7 @@ def _run_command(store: Store, command: str) -> tuple[int, str]:
                            capture_output=True, timeout=CMD_TIMEOUT)
     except subprocess.TimeoutExpired:
         raise StillTrueError(f"command timed out after {CMD_TIMEOUT}s: {command}")
-    return r.returncode, decode(r.stdout)
+    return r.returncode, r.stdout.decode("utf-8", errors="replace")
 
 
 def _fetch(url: str) -> bytes:
@@ -820,7 +828,12 @@ def render_results(results: list[dict], empty: str = "No beliefs recorded.") -> 
 def self_command() -> str:
     if shutil.which("stilltrue"):
         return "stilltrue"
-    return f'python3 "{Path(__file__).resolve()}"'
+    script = Path(__file__).resolve().as_posix()
+    python = Path(sys.executable)
+    on_path = shutil.which(python.stem)
+    if on_path and Path(on_path).resolve() == python.resolve():
+        return f'{python.stem} "{script}"'
+    return f'"{python.as_posix()}" "{script}"'
 
 
 def _state_path(session_id: str) -> Path:

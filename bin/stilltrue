@@ -1,3 +1,12 @@
 #!/bin/sh
-# Puts `stilltrue` on the Bash PATH when installed as a Claude Code plugin.
-exec python3 "$(dirname "$0")/../skills/stilltrue/scripts/stilltrue.py" "$@"
+# Puts `stilltrue` on the Bash PATH when installed as a Claude Code plugin, and is
+# what the hooks and the MCP server run. It picks the first Python 3.9+ that
+# actually runs: on Windows `python3` is often the Microsoft Store stub.
+script="$(dirname "$0")/../skills/stilltrue/scripts/stilltrue.py"
+for py in python3 python py; do
+  if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then
+    exec "$py" "$script" "$@"
+  fi
+done
+echo "stilltrue: needs Python 3.9 or later on the PATH" >&2
+exit 127

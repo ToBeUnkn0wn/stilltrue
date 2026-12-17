@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/stilltrue/scripts/stilltrue.py\" hook",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/stilltrue\" hook --quiet-if-empty",
             "timeout": 20
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/stilltrue/scripts/stilltrue.py\" hook",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/stilltrue\" hook",
             "timeout": 20
           }
         ]

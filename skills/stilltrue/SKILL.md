@@ -14,7 +14,7 @@ The tool is one Python file with no dependencies:
 python3 "${CLAUDE_SKILL_DIR}/scripts/stilltrue.py" <command>
 ```
 
-If `${CLAUDE_SKILL_DIR}` appears above unexpanded, the script is `scripts/stilltrue.py` next to this file. If `stilltrue` is on the PATH, or the `recall` and `record_belief` MCP tools are available, use those instead. The examples below write `stilltrue` for whichever form works.
+If `${CLAUDE_SKILL_DIR}` appears above unexpanded, the script is `scripts/stilltrue.py` next to this file. On Windows, where `python3` is often a Microsoft Store stub, use `python` or `py` instead. If `stilltrue` is on the PATH, or the `recall` and `record_belief` MCP tools are available, use those instead. The examples below write `stilltrue` for whichever form works.
 
 The ledger is the `.stilltrue/` directory at the project root. It holds one JSON file per belief and is meant to be committed with the project.
 
